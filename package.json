@@ -1,0 +1,16 @@
+{
+  "name": "streampad",
+  "version": "1.0.0",
+  "description": "Stream deck local para iPads y teléfonos viejos: accesos directos, uso de Claude Code, reloj y widgets.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "autostart": "bash scripts/autostart.sh install",
+    "autostart:off": "bash scripts/autostart.sh uninstall"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT"
+}

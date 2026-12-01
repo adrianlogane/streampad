@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>StreamPad · Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/icon-180.png">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d12; color: #e8ecf3;
+    font: 14px/1.45 -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1f2430; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 600; }
+  header h1 span { color: #d97757; }
+  .urls { color: #7d8799; font-size: 13px; }
+  .urls a { color: #e8ecf3; text-decoration: none; background: #161a22; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .spacer { flex: 1; }
+  button { background: #262d3a; color: #e8ecf3; border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  button:hover { background: #2f3747; }
+  button.primary { background: #d97757; color: #fff; }
+  button.primary:hover { background: #e2886a; }
+  #msg { font-size: 13px; min-height: 18px; }
+  #msg.ok { color: #3fb950; } #msg.err { color: #f85149; } #msg.warn { color: #d29922; }
+  main { display: flex; height: calc(100% - 55px); }
+  .left { flex: 1 1 50%; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #1f2430; }
+  textarea { flex: 1; width: 100%; resize: none; border: 0; outline: 0; padding: 14px 16px; background: #0f1218; color: #e8ecf3;
+    font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; tab-size: 2; }
+  .right { flex: 1 1 50%; overflow: auto; padding: 14px 16px; min-width: 0; }
+  .card { background: #161a22; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #7d8799; margin: 0 0 10px; font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  select, input { background: #0f1218; color: #e8ecf3; border: 1px solid #262d3a; border-radius: 8px; padding: 6px 8px; font: inherit; }
+  .frame-wrap { position: relative; background: #000; border-radius: 10px; overflow: hidden; }
+  .frame-wrap iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  #apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; max-height: 260px; overflow: auto; }
+  .app { display: flex; align-items: center; gap: 6px; background: #0f1218; border-radius: 8px; padding: 5px 7px; cursor: pointer; font-size: 12px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .app:hover { background: #262d3a; }
+  .app img { width: 20px; height: 20px; flex: none; }
+  pre { margin: 0; white-space: pre-wrap; font: 12px/1.55 ui-monospace, Menlo, monospace; color: #c8cfdb; }
+  code { color: #d97757; }
+  .hint { color: #7d8799; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>■</span> StreamPad · Editor</h1>
+  <div class="urls" id="urls"></div>
+  <div class="spacer"></div>
+  <div id="msg"></div>
+  <button id="fmt" title="Ordena e indenta el JSON">Formatear</button>
+  <button id="revert" title="Descarta cambios sin guardar">Revertir</button>
+  <button id="save" class="primary" title="⌘S">Guardar</button>
+</header>
+<main>
+  <section class="left">
+    <textarea id="src" spellcheck="false" autocomplete="off"></textarea>
+  </section>
+  <section class="right">
+    <div class="card">
+      <h2>Vista previa</h2>
+      <div class="row">
+        <select id="dev">
+          <option value="1024x768">iPad horizontal (1024×768)</option>
+          <option value="768x1024">iPad vertical (768×1024)</option>
+          <option value="1366x1024">iPad Pro horizontal</option>
+          <option value="667x375">iPhone horizontal (667×375)</option>
+          <option value="375x667">iPhone vertical (375×667)</option>
+        </select>
+        <button id="reloadPv">Recargar</button>
+        <span class="hint">Se actualiza al guardar.</span>
+      </div>
+      <div class="frame-wrap" id="wrap"><iframe id="pv" src="/"></iframe></div>
+    </div>
+
+    <div class="card">
+      <h2>Agregar app instalada</h2>
+      <div class="row">
+        <span>Página:</span><select id="pageSel"></select>
+        <input id="filter" placeholder="Buscar app…" style="flex:1;min-width:140px">
+      </div>
+      <div id="apps"></div>
+      <p class="hint">Clic en una app para agregar un botón al final de la página elegida (se ubica sola en el primer hueco libre). Luego pulsa Guardar.</p>
+    </div>
+
+    <div class="card">
+      <h2>OBS Studio</h2>
+      <div class="row">
+        <button id="obsLoad">Leer escenas y audio de OBS</button>
+        <button id="obsPage">Crear página OBS completa</button>
+        <span id="obsMsg" class="hint"></span>
+      </div>
+      <div id="obsItems"></div>
+      <p class="hint">Requiere OBS 28+ con <i>Herramientas → Ajustes del servidor WebSocket → Habilitar</i>. Pon la contraseña en <code>"obs": { "password": "…" }</code>.
+        Clic en una escena agrega un botón que la pone al aire; clic en una fuente de audio agrega un botón para silenciarla. Se agregan a la página elegida arriba.</p>
+    </div>
+
+    <div class="card">
+      <h2>Referencia rápida</h2>
+<pre>
+<b>Tiles</b> (<code>x</code>,<code>y</code> opcionales: si faltan se ubican solos; <code>w</code>,<code>h</code> = tamaño en celdas)
+  <code>button</code>      label, icon, color, textColor, confirm, toast, action
+  <code>clock</code>       label, seconds, showDate, tz
+  <code>worldclock</code>  zones: [{ label, tz: "Europe/Madrid" }]
+  <code>claude</code>      uso de Claude Code en la sesión de 5 h + hoy
+  <code>claudeweek</code>  barras de los últimos 7 días · metric: total | output | cost
+  <code>weather</code>     usa "weather" de la raíz (lat/lon)
+  <code>system</code>      CPU, memoria, batería
+  <code>media</code>       Spotify / Música con controles
+  <code>text</code>        text, align, fontSize
+  <code>obs</code>         estado: EN VIVO / REC con tiempo, escena, CPU, fps
+  <code>obsscenes</code>   todas las escenas con miniatura · thumbnails, columns, exclude, scenes
+  <code>obspreview</code>  imagen en vivo del programa (y vista previa en Studio Mode) · interval
+  <code>obsmixer</code>    faders verticales con medidores, MUTE, monitoreo y filtros · inputs, style: faders|rows
+  <code>obsmaster</code>   medidor MASTER OUT L/R · filtersOf: "Mic/Aux"
+  <code>profiles</code>    tarjetas de perfiles para activar
+
+<b>icon</b>: Material Symbol ("mic", "videocam", "sensors"…), emoji ("🎧"), "app:Nombre App" o imagen en public/icons
+<b>button</b>: label, sublabel, icon, accent (color de la barra), badge, onIcon/onLabel/onColor, confirm
+
+<b>Acciones</b>
+  { "type": "app", "app": "Visual Studio Code" }
+  { "type": "url", "url": "https://claude.ai" }
+  { "type": "open", "path": "~/Proyectos", "app": "Finder" }
+  { "type": "keys", "keys": "cmd+shift+4" }      también ["cmd+c","cmd+v"], "app": "Safari"
+  { "type": "text", "text": "hola", "enter": true }
+  { "type": "shell", "command": "say hola", "cwd": "~" }
+  { "type": "applescript", "script": "display notification \"hola\"" }
+  { "type": "volume", "change": 10 }  |  "set": 30  |  "mute": "toggle"
+  { "type": "media", "command": "playpause" }     next, previous
+  { "type": "multi", "steps": [ {…}, { …, "wait": 500 } ] }
+  { "type": "obs", "command": "scene", "scene": "Cámara" }
+  { "type": "obs", "command": "record" }          stream, virtualcam, replaybuffer · "mode": "start"|"stop"
+  { "type": "obs", "command": "recordpause" }     replay (guardar), transition, studiomode
+  { "type": "obs", "command": "mute", "input": "Mic/Aux" }   muteall, panic
+  { "type": "obs", "command": "monitor", "input": "Discord" }
+  { "type": "obs", "command": "volume", "input": "Mic/Aux", "change": -3 }   o "set": -10
+  { "type": "obs", "command": "source", "source": "Webcam", "scene": "Cámara" }
+  { "type": "obs", "command": "filter", "source": "Mic/Aux", "filter": "Supresión de ruido" }
+  { "type": "obs", "command": "hotkey", "hotkey": "OBSBasic.Screenshot" }
+  Botones: "onIcon", "onLabel", "onColor" cambian cuando está activo (al aire, grabando, silenciado…)
+  { "type": "page", "page": "Claude" }            o "next" / "prev"
+  { "type": "profile", "profile": "Podcast" }     cambia de perfil
+  { "type": "reload" }
+</pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const src = $('#src'), msg = $('#msg');
+let savedText = '';
+let info = null;
+
+function say(text, cls) { msg.textContent = text; msg.className = cls || ''; }
+const dirty = () => src.value !== savedText;
+function markDirty() { document.title = (dirty() ? '● ' : '') + 'StreamPad · Editor'; }
+
+async function load() {
+  const r = await fetch('/api/editor/config');
+  const j = await r.json();
+  src.value = savedText = j.text;
+  markDirty();
+  if (j.error) say(j.error, 'err');
+  else if (j.warnings && j.warnings.length) say(j.warnings.join(' · '), 'warn');
+  else say('Archivo: ' + j.path, '');
+  fillPages();
+}
+
+async function save() {
+  try { JSON.parse(src.value); } catch (e) { say('JSON inválido: ' + e.message, 'err'); return; }
+  const r = await fetch('/api/editor/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-StreamPad': '1' },
+    body: JSON.stringify({ text: src.value })
+  });
+  const j = await r.json();
+  if (!j.ok) { say(j.error, 'err'); return; }
+  savedText = src.value;
+  markDirty();
+  if (j.warnings && j.warnings.length) say('Guardado con avisos: ' + j.warnings.join(' · '), 'warn');
+  else say('Guardado ✓ — los dispositivos se actualizan solos', 'ok');
+  setTimeout(() => $('#pv').contentWindow.location.reload(), 300);
+  fillPages();
+}
+
+function fmt() {
+  try { src.value = JSON.stringify(JSON.parse(src.value), null, 2) + '\n'; markDirty(); say('Formateado', ''); }
+  catch (e) { say('JSON inválido: ' + e.message, 'err'); }
+}
+
+// Lista "Perfil › Página" (o solo páginas si la config no usa perfiles)
+function pageTargets(cfg) {
+  const out = [];
+  if (Array.isArray(cfg.profiles) && cfg.profiles.length) {
+    cfg.profiles.forEach((pr, a) => (pr.pages || []).forEach((p, b) =>
+      out.push({ key: a + ':' + b, label: (pr.name || 'Perfil ' + (a + 1)) + ' › ' + (p.name || 'Página ' + (b + 1)), page: p, profile: pr })));
+  } else {
+    (cfg.pages || []).forEach((p, b) => out.push({ key: '-:' + b, label: p.name || 'Página ' + (b + 1), page: p, profile: null }));
+  }
+  return out;
+}
+function targetPage(cfg) {
+  const key = $('#pageSel').value;
+  const list = pageTargets(cfg);
+  return list.find((x) => x.key === key) || list[0];
+}
+function fillPages() {
+  const sel = $('#pageSel');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  try {
+    pageTargets(JSON.parse(src.value)).forEach((t) => {
+      const o = document.createElement('option');
+      o.value = t.key; o.textContent = t.label;
+      sel.appendChild(o);
+    });
+    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  } catch (e) {}
+}
+
+function addApp(name) {
+  let cfg;
+  try { cfg = JSON.parse(src.value); } catch (e) { say('Corrige el JSON antes de agregar: ' + e.message, 'err'); return; }
+  const tg = targetPage(cfg);
+  if (!tg) return;
+  const page = tg.page;
+  page.tiles = page.tiles || [];
+  page.tiles.push({ type: 'button', label: name, action: { type: 'app', app: name } });
+  src.value = JSON.stringify(cfg, null, 2) + '\n';
+  markDirty();
+  say(`"${name}" agregado a ${page.name || 'la página'} — pulsa Guardar`, 'warn');
+}
+
+function renderApps() {
+  const box = $('#apps');
+  const q = $('#filter').value.trim().toLowerCase();
+  box.innerHTML = '';
+  if (!info) return;
+  if (!info.apps.length) { box.textContent = 'No se encontraron apps (¿no es macOS?)'; return; }
+  info.apps.filter((a) => !q || a.toLowerCase().includes(q)).slice(0, 300).forEach((a) => {
+    const d = document.createElement('div');
+    d.className = 'app';
+    d.title = a;
+    if (info.mac) { const img = new Image(); img.loading = 'lazy'; img.src = '/icon?app=' + encodeURIComponent(a); img.onerror = () => img.remove(); d.appendChild(img); }
+    d.appendChild(document.createTextNode(a));
+    d.onclick = () => addApp(a);
+    box.appendChild(d);
+  });
+}
+
+function sizePreview() {
+  const [w, h] = $('#dev').value.split('x').map(Number);
+  const wrap = $('#wrap');
+  const pv = $('#pv');
+  const scale = Math.min(1, wrap.clientWidth / w);
+  pv.style.width = w + 'px';
+  pv.style.height = h + 'px';
+  pv.style.transform = `scale(${scale})`;
+  wrap.style.height = h * scale + 'px';
+}
+
+async function loadInfo() {
+  const r = await fetch('/api/editor/info');
+  info = await r.json();
+  $('#urls').innerHTML = 'Abre en tu iPad: ' +
+    (info.urls.length ? info.urls.map((u) => `<a href="${u}" target="_blank">${u}</a>`).join('') : '<i>sin red detectada</i>');
+  renderApps();
+}
+
+function addTile(tile, what) {
+  let cfg;
+  try { cfg = JSON.parse(src.value); } catch (e) { say('Corrige el JSON antes de agregar: ' + e.message, 'err'); return; }
+  const tg = targetPage(cfg);
+  if (!tg) return;
+  const page = tg.page;
+  page.tiles = page.tiles || [];
+  page.tiles.push(tile);
+  src.value = JSON.stringify(cfg, null, 2) + '\n';
+  markDirty();
+  say(`${what} agregado a ${page.name || 'la página'} — pulsa Guardar`, 'warn');
+}
+
+async function obsLoad() {
+  $('#obsMsg').textContent = 'Conectando…';
+  const j = await (await fetch('/api/editor/obs')).json();
+  const box = $('#obsItems');
+  box.innerHTML = '';
+  if (!j.connected) { $('#obsMsg').textContent = j.error || 'OBS no conectado'; return; }
+  $('#obsMsg').textContent = `${j.scenes.length} escenas · ${j.inputs.length} fuentes de audio`;
+  const group = (title, items, make) => {
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = title; h.style.margin = '8px 0 4px';
+    const g = document.createElement('div'); g.id = 'apps'; g.style.maxHeight = 'none';
+    items.forEach((n) => { const d = document.createElement('div'); d.className = 'app'; d.textContent = n; d.onclick = () => make(n); g.appendChild(d); });
+    box.appendChild(h); box.appendChild(g);
+  };
+  group('Escenas', j.scenes, (n) => addTile({ type: 'button', label: n, icon: 'movie', sublabel: 'Escena OBS', accent: '#8b5cf6', action: { type: 'obs', command: 'scene', scene: n } }, `Escena "${n}"`));
+  group('Audio', j.inputs, (n) => addTile({ type: 'button', label: n, icon: 'volume_up', onIcon: 'volume_off', sublabel: 'Audio OBS', accent: '#00f0ff', action: { type: 'obs', command: 'mute', input: n } }, `Silenciar "${n}"`));
+}
+
+function obsPage() {
+  let cfg;
+  try { cfg = JSON.parse(src.value); } catch (e) { say('Corrige el JSON antes de agregar: ' + e.message, 'err'); return; }
+  cfg.obs = cfg.obs || { host: '127.0.0.1', port: 4455, password: '' };
+  const tg = targetPage(cfg);
+  const pages = tg && tg.profile ? tg.profile.pages : cfg.pages;
+  const b = (label, icon, command, extra) => Object.assign({ type: 'button', label, icon, action: { type: 'obs', command } }, extra || {});
+  pages.push({
+    name: 'OBS ' + (pages.filter((p) => /^OBS/.test(p.name || '')).length + 1), icon: 'videocam', cols: 5, rows: 5,
+    tiles: [
+      { type: 'obs', x: 0, y: 0, w: 2, h: 1 },
+      { type: 'obspreview', x: 2, y: 0, w: 1, h: 1 },
+      { type: 'obsmaster', x: 3, y: 0, w: 2, h: 1 },
+      b('En vivo', 'sensors', 'stream', { sublabel: 'Transmitir', accent: '#ef4444', onLabel: 'Cortar', confirm: '¿Iniciar o detener la transmisión?' }),
+      b('Grabar', 'radio_button_checked', 'record', { sublabel: 'Grabación local', accent: '#ef4444', onLabel: 'Detener' }),
+      b('Pausar', 'pause', 'recordpause', { sublabel: 'Grabación', accent: '#f59e0b' }),
+      b('Clip rápido', 'movie_filter', 'replay', { sublabel: 'Replay buffer', accent: '#10b981' }),
+      b('Mute all', 'volume_off', 'muteall', { sublabel: 'Silencia todo', accent: '#ef4444' }),
+      b('Cám. virtual', 'videocam', 'virtualcam', { sublabel: 'Zoom / Meet', accent: '#00f0ff' }),
+      b('Studio mode', 'view_quilt', 'studiomode', { sublabel: 'Preview + programa', accent: '#8b5cf6' }),
+      b('Transición', 'swap_horiz', 'transition', { sublabel: 'Preview → aire', accent: '#10b981' }),
+      b('Replay buffer', 'replay', 'replaybuffer', { sublabel: 'Encender / apagar', accent: '#3b494b' }),
+      { type: 'button', label: 'Perfiles', icon: 'layers', accent: '#8b5cf6', action: { type: 'page', page: 'Perfiles' } },
+      { type: 'obsscenes', x: 0, y: 3, w: 3, h: 2 },
+      { type: 'obsmixer', x: 3, y: 3, w: 2, h: 2 }
+    ]
+  });
+  src.value = JSON.stringify(cfg, null, 2) + '\n';
+  markDirty();
+  fillPages();
+  say('Página OBS agregada al final — pulsa Guardar', 'warn');
+}
+
+$('#obsLoad').onclick = () => obsLoad().catch((e) => ($('#obsMsg').textContent = e.message));
+$('#obsPage').onclick = obsPage;
+src.addEventListener('input', () => { markDirty(); });
+src.addEventListener('blur', fillPages);
+src.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = src.selectionStart;
+    src.setRangeText('  ', s, src.selectionEnd, 'end');
+    markDirty();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+});
+window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+$('#save').onclick = save;
+$('#fmt').onclick = fmt;
+$('#revert').onclick = () => { if (!dirty() || confirm('¿Descartar los cambios sin guardar?')) load(); };
+$('#reloadPv').onclick = () => $('#pv').contentWindow.location.reload();
+$('#dev').onchange = sizePreview;
+$('#filter').oninput = renderApps;
+window.addEventListener('resize', sizePreview);
+
+load().catch((e) => say('No se pudo cargar: ' + e.message, 'err'));
+loadInfo().catch(() => {});
+sizePreview();
+</script>
+</body>
+</html>

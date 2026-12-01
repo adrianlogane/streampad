@@ -1,0 +1,9 @@
+config.json
+cache/
+logs/
+node_modules/
+.DS_Store
+dist/
+_to_delete/
+config.anterior.json
+stitch_*/

@@ -1,0 +1,205 @@
+{
+  "server": {
+    "port": 8787,
+    "host": "0.0.0.0",
+    "pin": ""
+  },
+  "client": {
+    "title": "CYBERDECK",
+    "subtitle": "PAD OS · v1",
+    "pollSeconds": 5,
+    "autoRotate": true,
+    "showSeconds": true,
+    "hour12": false,
+    "header": true,
+    "nav": "auto"
+  },
+  "theme": {
+    "style": "cyberdeck",
+    "background": "#090b10",
+    "surface": "#0f131d",
+    "tile": "#161b26",
+    "tileActive": "#262a34",
+    "text": "#dfe2f0",
+    "muted": "#849495",
+    "accent": "#00f0ff",
+    "secondary": "#8b5cf6",
+    "ok": "#10b981",
+    "warn": "#f59e0b",
+    "danger": "#ef4444",
+    "border": "rgba(0,240,255,0.14)",
+    "gap": 10,
+    "radius": 10
+  },
+  "claude": {
+    "dirs": [],
+    "blockTokenLimit": 0,
+    "retentionDays": 45,
+    "refreshSeconds": 15,
+    "pricing": {}
+  },
+  "weather": {
+    "name": "Santiago",
+    "latitude": -33.45,
+    "longitude": -70.66,
+    "units": "celsius",
+    "refreshMinutes": 10
+  },
+  "media": {
+    "apps": [
+      "Spotify",
+      "Music"
+    ]
+  },
+  "obs": {
+    "host": "127.0.0.1",
+    "port": 4455,
+    "password": "",
+    "studioModeTarget": "preview",
+    "pollSeconds": 1.5,
+    "panicScene": "Pausa / BRB",
+    "meters": true
+  },
+  "panic": {
+    "label": "PANIC",
+    "confirm": "¿PANIC? Silencia todo el audio de OBS y cambia a la escena de pausa.",
+    "action": {
+      "type": "obs",
+      "command": "panic"
+    }
+  },
+  "profiles": [
+    {
+      "name": "Stream principal", "icon": "videocam",
+      "description": "Directos en Twitch/YouTube: escenas, mezclador, macros y uso de Claude.",
+      "apps": ["OBS"],
+      "pages": [
+        {
+          "name": "Consola", "icon": "grid_view", "cols": 5, "rows": 5,
+          "tiles": [
+            {"type": "obs", "x": 0, "y": 0, "w": 2, "h": 1, "platforms": "Twitch • YT"},
+            {"type": "clock", "x": 2, "y": 0},
+            {"type": "weather", "x": 3, "y": 0},
+            {"type": "claude", "x": 4, "y": 0, "label": "Claude 5 h"},
+            {"type": "button", "label": "OBS en vivo", "icon": "sensors", "sublabel": "Twitch • YouTube", "accent": "#ef4444", "onLabel": "Cortar", "confirm": "¿Iniciar o detener la transmisión?", "action": {"type": "obs", "command": "stream"}},
+            {"type": "button", "label": "Grabar", "icon": "radio_button_checked", "sublabel": "Grabación local", "accent": "#ef4444", "onLabel": "Detener", "action": {"type": "obs", "command": "record"}},
+            {"type": "button", "label": "Micrófono", "icon": "mic", "onIcon": "mic_off", "sublabel": "Mic/Aux", "accent": "#ffb4ab", "action": {"type": "obs", "command": "mute", "input": "Mic/Aux"}},
+            {"type": "button", "label": "Gameplay", "icon": "sports_esports", "sublabel": "Escena primaria", "accent": "#d0bcff", "action": {"type": "obs", "command": "scene", "scene": "Gameplay"}},
+            {"type": "button", "label": "Pausa / BRB", "icon": "hourglass_empty", "sublabel": "Pantalla espera", "accent": "#3b494b", "action": {"type": "obs", "command": "scene", "scene": "Pausa / BRB"}},
+            {"type": "button", "label": "Clip rápido", "icon": "movie_filter", "sublabel": "Últimos 30 s", "accent": "#10b981", "action": {"type": "obs", "command": "replay"}},
+            {"type": "button", "label": "Cám. virtual", "icon": "videocam", "sublabel": "Para Zoom / Meet", "accent": "#00f0ff", "action": {"type": "obs", "command": "virtualcam"}},
+            {"type": "button", "label": "Studio mode", "icon": "view_quilt", "sublabel": "Preview + programa", "accent": "#d0bcff", "action": {"type": "obs", "command": "studiomode"}},
+            {"type": "button", "label": "Transición", "icon": "swap_horiz", "sublabel": "Preview → aire", "accent": "#10b981", "action": {"type": "obs", "command": "transition"}},
+            {"type": "button", "label": "Mute all", "icon": "volume_off", "sublabel": "Silencia todo", "accent": "#ef4444", "action": {"type": "obs", "command": "muteall"}},
+            {"type": "obsscenes", "x": 0, "y": 3, "w": 3, "h": 2},
+            {"type": "obsmaster", "x": 3, "y": 3, "w": 2, "h": 1, "filtersOf": "Mic/Aux"},
+            {"type": "button", "label": "Música", "icon": "play_arrow", "sublabel": "Spotify / Música", "accent": "#00f0ff", "x": 3, "y": 4, "action": {"type": "media", "command": "playpause"}},
+            {"type": "button", "label": "Captura", "icon": "screenshot", "sublabel": "Recorte", "accent": "#3b494b", "x": 4, "y": 4, "action": {"type": "keys", "keys": "cmd+shift+4"}}
+          ]
+        },
+        {
+          "name": "Mezclador", "icon": "tune", "cols": 6, "rows": 4,
+          "tiles": [
+            {"type": "obsmixer", "x": 0, "y": 0, "w": 4, "h": 4},
+            {"type": "obsmaster", "x": 4, "y": 0, "w": 2, "h": 1},
+            {"type": "obspreview", "x": 4, "y": 1, "w": 2, "h": 2},
+            {"type": "obs", "x": 4, "y": 3, "w": 2, "h": 1}
+          ]
+        },
+        {
+          "name": "Perfiles", "icon": "layers", "cols": 4, "rows": 3,
+          "tiles": [
+            {"type": "profiles", "x": 0, "y": 0, "w": 4, "h": 3}
+          ]
+        },
+        {
+          "name": "Apps", "icon": "apps", "cols": 6, "rows": 4,
+          "tiles": [
+            {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 2},
+            {"type": "claude", "x": 2, "y": 0, "w": 2, "h": 2},
+            {"type": "weather", "x": 4, "y": 0, "w": 2, "h": 2},
+            {"type": "button", "label": "Claude", "action": {"type": "app", "app": "Claude"}},
+            {"type": "button", "label": "Safari", "action": {"type": "app", "app": "Safari"}},
+            {"type": "button", "label": "Terminal", "action": {"type": "app", "app": "Terminal"}},
+            {"type": "button", "label": "Finder", "action": {"type": "app", "app": "Finder"}},
+            {"type": "button", "label": "Notas", "action": {"type": "app", "app": "Notes"}},
+            {"type": "button", "label": "Calendario", "action": {"type": "app", "app": "Calendar"}},
+            {"type": "button", "label": "claude.ai", "icon": "auto_awesome", "action": {"type": "url", "url": "https://claude.ai"}},
+            {"type": "button", "label": "Captura", "icon": "screenshot", "action": {"type": "keys", "keys": "cmd+shift+4"}},
+            {"type": "button", "label": "Bloquear", "icon": "lock", "confirm": true, "action": {"type": "keys", "keys": "ctrl+cmd+q"}},
+            {"type": "button", "label": "Vol −", "icon": "volume_down", "action": {"type": "volume", "change": -10}},
+            {"type": "button", "label": "Vol +", "icon": "volume_up", "action": {"type": "volume", "change": 10}},
+            {"type": "button", "label": "Silencio", "icon": "volume_off", "action": {"type": "volume", "mute": "toggle"}}
+          ]
+        },
+        {
+          "name": "Claude", "icon": "smart_toy", "cols": 6, "rows": 4,
+          "tiles": [
+            {"type": "claude", "x": 0, "y": 0, "w": 3, "h": 2, "label": "Claude Code · sesión 5 h"},
+            {"type": "claudeweek", "x": 3, "y": 0, "w": 3, "h": 2},
+            {"type": "system", "x": 0, "y": 2, "w": 2, "h": 2},
+            {"type": "worldclock", "x": 2, "y": 2, "w": 2, "h": 2, "zones": [{"label": "Santiago", "tz": "America/Santiago"}, {"label": "San Francisco", "tz": "America/Los_Angeles"}, {"label": "Londres", "tz": "Europe/London"}, {"label": "Tokio", "tz": "Asia/Tokyo"}]},
+            {"type": "media", "x": 4, "y": 2, "w": 2, "h": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Podcast / Charla", "icon": "podcasts",
+      "description": "Panel para entrevistas: mezclador grande, escenas simples y grabación.",
+      "apps": ["Riverside", "Zoom", "Discord"],
+      "pages": [
+        {
+          "name": "Consola", "icon": "grid_view", "cols": 6, "rows": 4,
+          "tiles": [
+            {"type": "obsmixer", "x": 0, "y": 0, "w": 4, "h": 4},
+            {"type": "obsscenes", "x": 4, "y": 0, "w": 2, "h": 2, "thumbnails": false},
+            {"type": "button", "label": "Grabar", "icon": "radio_button_checked", "accent": "#ef4444", "onLabel": "Detener", "x": 4, "y": 2, "action": {"type": "obs", "command": "record"}},
+            {"type": "button", "label": "Micrófono", "icon": "mic", "onIcon": "mic_off", "accent": "#ffb4ab", "x": 5, "y": 2, "action": {"type": "obs", "command": "mute", "input": "Mic/Aux"}},
+            {"type": "button", "label": "Mute all", "icon": "volume_off", "accent": "#ef4444", "x": 4, "y": 3, "action": {"type": "obs", "command": "muteall"}},
+            {"type": "button", "label": "Perfiles", "icon": "layers", "accent": "#8b5cf6", "x": 5, "y": 3, "action": {"type": "page", "page": "Perfiles"}}
+          ]
+        },
+        {
+          "name": "Perfiles", "icon": "layers", "cols": 4, "rows": 3,
+          "tiles": [
+            {"type": "profiles", "x": 0, "y": 0, "w": 4, "h": 3}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Edición Premiere / DaVinci", "icon": "movie_edit",
+      "description": "Atajos de montaje para la app de edición que esté al frente.",
+      "apps": ["Premiere", "DaVinci Resolve", "Final Cut"],
+      "pages": [
+        {
+          "name": "Atajos", "icon": "content_cut", "cols": 5, "rows": 3,
+          "tiles": [
+            {"type": "button", "label": "Play / Stop", "icon": "play_arrow", "sublabel": "Espacio", "accent": "#00f0ff", "action": {"type": "keys", "keys": "space"}},
+            {"type": "button", "label": "Atrás", "icon": "fast_rewind", "sublabel": "J", "accent": "#3b494b", "action": {"type": "keys", "keys": "j"}},
+            {"type": "button", "label": "Pausa", "icon": "pause", "sublabel": "K", "accent": "#3b494b", "action": {"type": "keys", "keys": "k"}},
+            {"type": "button", "label": "Adelante", "icon": "fast_forward", "sublabel": "L", "accent": "#3b494b", "action": {"type": "keys", "keys": "l"}},
+            {"type": "button", "label": "Marcador", "icon": "bookmark", "sublabel": "M", "accent": "#d0bcff", "action": {"type": "keys", "keys": "m"}},
+            {"type": "button", "label": "Entrada", "icon": "first_page", "sublabel": "I", "accent": "#10b981", "action": {"type": "keys", "keys": "i"}},
+            {"type": "button", "label": "Salida", "icon": "last_page", "sublabel": "O", "accent": "#10b981", "action": {"type": "keys", "keys": "o"}},
+            {"type": "button", "label": "Cortar", "icon": "content_cut", "sublabel": "⌘K", "accent": "#ef4444", "action": {"type": "keys", "keys": "cmd+k"}},
+            {"type": "button", "label": "Deshacer", "icon": "undo", "sublabel": "⌘Z", "accent": "#3b494b", "action": {"type": "keys", "keys": "cmd+z"}},
+            {"type": "button", "label": "Rehacer", "icon": "redo", "sublabel": "⇧⌘Z", "accent": "#3b494b", "action": {"type": "keys", "keys": "cmd+shift+z"}},
+            {"type": "button", "label": "Guardar", "icon": "save", "sublabel": "⌘S", "accent": "#00f0ff", "action": {"type": "keys", "keys": "cmd+s"}},
+            {"type": "button", "label": "Zoom +", "icon": "zoom_in", "sublabel": "=", "accent": "#3b494b", "action": {"type": "keys", "keys": "equal"}},
+            {"type": "button", "label": "Zoom −", "icon": "zoom_out", "sublabel": "-", "accent": "#3b494b", "action": {"type": "keys", "keys": "minus"}},
+            {"type": "button", "label": "Exportar", "icon": "upload", "sublabel": "⌘M", "accent": "#d0bcff", "action": {"type": "keys", "keys": "cmd+m"}},
+            {"type": "button", "label": "Perfiles", "icon": "layers", "accent": "#8b5cf6", "action": {"type": "page", "page": "Perfiles"}}
+          ]
+        },
+        {
+          "name": "Perfiles", "icon": "layers", "cols": 4, "rows": 3,
+          "tiles": [
+            {"type": "profiles", "x": 0, "y": 0, "w": 4, "h": 3}
+          ]
+        }
+      ]
+    }
+  ]
+}
